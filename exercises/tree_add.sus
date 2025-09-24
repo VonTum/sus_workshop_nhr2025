@@ -1,0 +1,20 @@
+
+// Recursive Tree Add module recurses smaller copies of itself. 
+module tree_add #(int WIDTH, int FROM, int TO) {
+	interface tree_add : int#(FROM, TO)[WIDTH] values'0 -> int#(FROM: FROM*WIDTH, TO: (TO - 1)*WIDTH + 1) total
+
+	if WIDTH == 0 {
+        // Place your code 
+        
+
+
+	} else if WIDTH == 1 {
+        // Place your code here
+        
+	} else {
+        // Place your code here
+
+
+
+	}
+}

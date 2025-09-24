@@ -1,0 +1,19 @@
+
+module rule110 {
+    gen int WIDTH = 65
+
+    output state bool[WIDTH] cur_state
+
+    action next_state: bool[8] rule {
+        // Place your code here
+
+
+    }
+
+    action rst {
+        // Place your reset code here
+        
+    }
+}
+
+

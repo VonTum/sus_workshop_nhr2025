@@ -1,0 +1,25 @@
+
+module rule110_solution {
+    gen int WIDTH = 65
+
+    output state bool[WIDTH] cur_state
+
+    action next_state: bool[8] rule {
+        bool[WIDTH + 2] extended
+        extended[0] = false
+        extended[1:WIDTH + 1] = cur_state
+        extended[WIDTH + 1] = false
+        for int i in 0..WIDTH {
+            bool[3] section = extended[i +: 3]
+            int idx = BitsToUInt(section)
+            cur_state[i] = rule[idx]
+        }
+    }
+
+    action rst {
+        cur_state = Repeat(false)
+        cur_state[0] = true
+    }
+}
+
+

@@ -1,0 +1,14 @@
+
+module combinatorial_logic {
+    input int#(FROM: 0, TO: 10) a
+    input int#(FROM: 0, TO: 10) b
+    input int#(FROM: 0, TO: 10) c
+    input int#(FROM: 0, TO: 10) d
+
+    output int x
+    output int y
+
+    // Place your code here
+
+    
+}

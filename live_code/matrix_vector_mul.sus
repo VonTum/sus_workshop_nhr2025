@@ -1,0 +1,142 @@
+
+extern module fp_mul_ip {
+    domain aclk
+
+    input bool s_axis_a_tvalid'0
+    input float s_axis_a_tdata'0
+    input bool s_axis_b_tvalid'0
+    input float s_axis_b_tdata'0
+    output bool m_axis_result_tvalid'8
+    output float m_axis_result_tdata'8
+}
+
+module fp_mul {
+    fp_mul_ip ip
+    action fp_mul : float a, float b -> float result {
+        ip.s_axis_a_tvalid = true
+        ip.s_axis_b_tvalid = true
+        ip.s_axis_a_tdata = a
+        ip.s_axis_b_tdata = b
+        result = ip.m_axis_result_tdata
+        bool _ = ip.m_axis_result_tvalid
+    } else {
+        ip.s_axis_a_tvalid = false
+        ip.s_axis_b_tvalid = false
+    }
+}
+
+extern module fp_accumulate_ip {
+  domain aclk
+  input bool aresetn'0
+  input bool s_axis_a_tvalid'0
+  input float s_axis_a_tdata'0
+  input bool s_axis_a_tlast'0
+  output bool m_axis_result_tvalid'22
+  output float m_axis_result_tdata'22
+  output bool m_axis_result_tlast'22
+}
+
+module fp_accumulate {
+    fp_accumulate_ip ip
+    action accumulate : float v {
+        ip.s_axis_a_tvalid = true
+        ip.s_axis_a_tdata = v
+    } else {
+        ip.s_axis_a_tvalid = false
+    }
+    action get_sum: -> float sum {
+        ip.s_axis_a_tlast = true
+        sum = ip.m_axis_result_tdata
+    } else {
+        ip.s_axis_a_tlast = false
+    }
+
+    action rst {
+        ip.aresetn = false
+    } else {
+        ip.aresetn = true
+    }
+}
+
+module matrix_vector_mul {
+    float[5][5] MATRIX = [
+        [0.1, 0.2, 0.3, 0.4, 0.5],
+        [-0.1, 0.2, 0.3, 0.4, 1.5],
+        [0.1, 0.2, 0.3, -0.4, -2.5],
+        [0.1, -0.2, -0.3, 0.4, 0.5],
+        [0.1, 0.2, 0.3, 0.4, 3.5]
+    ]
+
+    output state bool is_active
+    state int#(FROM: 0, TO: 5) cur_idx
+    state float[5] stored_vec
+
+    action start : float[5] vec {
+        is_active = true
+        stored_vec = vec
+        cur_idx = 0
+    }
+
+    trigger finish : float[5] out_vec
+
+    input bool rst
+
+    reg float[5] cur_col = MATRIX[cur_idx]
+    reg float cur_vec_elem = stored_vec[cur_idx]
+    bool is_last = cur_idx == 4
+    when is_active {
+        cur_idx = (cur_idx + 1) % 5
+    }
+
+    float[5] output_vec
+
+    for int i in 0..5 {
+        fp_accumulate row_accumulate
+        when is_active {
+            float this_multiply = fp_mul(cur_col[i], cur_vec_elem)
+
+            row_accumulate.accumulate(this_multiply)
+
+            when is_last {
+                output_vec[i] = row_accumulate.get_sum()
+            }
+        }
+        when rst {
+            row_accumulate.rst()
+        }
+    }
+
+    when is_last {
+        finish(output_vec)
+        is_active = false
+    }
+
+    when rst {
+        is_active = false
+    }
+}
+
+module matrix_vector_mul_twice {
+    input bool rst
+
+    matrix_vector_mul mul_1
+    matrix_vector_mul mul_2
+
+    mul_1.rst = rst
+    mul_2.rst = rst
+
+    output bool may_start = !mul_1.is_active
+    action start : float[5] vec {
+        mul_1.start(vec)
+    }
+
+    when mul_1.finish : float[5] vec2 {
+        mul_2.start(vec2)
+    }
+
+    trigger finish : float[5] mul_result {}
+
+    when mul_2.finish : float[5] vec3 {
+        finish(vec3)
+    }
+}

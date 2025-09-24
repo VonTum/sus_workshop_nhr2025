@@ -1,0 +1,22 @@
+
+// Recursive Tree Add module recurses smaller copies of itself. 
+module tree_add #(int WIDTH, int FROM, int TO) {
+	interface tree_add : int#(FROM, TO)[WIDTH] values'0 -> int#(FROM: FROM*WIDTH, TO: (TO - 1)*WIDTH + 1) total
+
+	if WIDTH == 0 {
+		// Have to explicitly give zero a latency count. 
+		// Otherwise total's latency can't be determined. 
+		int zero'0 = 0
+		total = zero
+	} else if WIDTH == 1 {
+		total = values[0]
+	} else {
+		// Or instantiate submodules inline
+		int left_total = tree_add(values[:WIDTH / 2])
+		int right_total = tree_add(values[WIDTH / 2:])
+		
+		// Can add pipelining registers here too. 
+		// Latency Counting will figure it out.
+		reg total = left_total + right_total
+	}
+}

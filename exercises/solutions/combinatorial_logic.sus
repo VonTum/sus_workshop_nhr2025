@@ -1,0 +1,15 @@
+
+module combinatorial_logic_solution {
+    input int#(FROM: 0, TO: 10) a
+    input int#(FROM: 0, TO: 10) b
+    input int#(FROM: 0, TO: 10) c
+    input int#(FROM: 0, TO: 10) d
+
+    output int x
+    output int y
+
+    reg x = a * b
+    reg int c_times_d = c * d
+    reg int minus_c = c_times_d - c
+    reg y = x + minus_c
+}
